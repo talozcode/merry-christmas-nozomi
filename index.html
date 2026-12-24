@@ -428,12 +428,29 @@ MEL.forEach(([m, d]) => { EV.push([beat, m + 12, .2, 1.7]); beat += d; });
 CH.forEach((r, bar) => { const t = bar * 3; EV.push([t, r + 12, .07, 2.4], [t + 1, r + 19, .045, 1.8], [t + 2, r + 24, .045, 1.8]); });
 EV.sort((a, b) => a[0] - b[0]);
 const Q = .56, LOOP = 75;
+// iPhone: Web Audio is muted by the silent switch unless the page plays a media element too.
+// Ask for the playback audio session and keep a silent looping <audio> running from the first tap.
+function unlock() {
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  if (!A.el) {
+    const sr = 8000, n = sr, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true);
+    v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true);
+    v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    A.el = new Audio(URL.createObjectURL(new Blob([buf], {type: 'audio/wav'})));
+    A.el.loop = true; A.el.setAttribute('playsinline', '');
+  }
+  const pr = A.el.play(); if (pr) pr.catch(() => {});
+}
 function audio() {
+  unlock();
   if (A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume().catch(() => {}); return; }
   const C = window.AudioContext || window.webkitAudioContext;
   if (!C) return;
   try {
     const ctx = new C(); A.ctx = ctx;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     A.master = ctx.createGain(); A.master.gain.value = .55; A.master.connect(ctx.destination);
     const rev = ctx.createConvolver(), len = ctx.sampleRate * 2.6 | 0, buf = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = buf.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
@@ -480,6 +497,7 @@ const puff = () => sfx(t => {
 });
 function setSound(on) {
   A.on = on;
+  if (on) unlock(); else if (A.el) A.el.pause();
   document.querySelectorAll('.snd').forEach(b => b.setAttribute('aria-pressed', on));
   if (!A.ctx) { if (on) audio(); return; }
   const g = A.master.gain, now = A.ctx.currentTime;
