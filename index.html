@@ -6,6 +6,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Merry Christmas, Nozomi</title>
 <meta name="claude:search" content="An interactive Christmas card: a sleepy giant panda dressed as Santa sits in a hand-painted snowy forest clearing at night while eight little forest-spirit helpers hide around the scene. Tap to find each helper, wake Santa up, open the last present and read a Christmas greeting. A seek-and-find holiday e-card with falling snow, rising paper lanterns and a music-box carol.">
+<meta name="description" content="A special delivery from the North Woods. Help Panda Santa find his helpers.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://talozcode.github.io/merry-christmas-nozomi/">
+<meta property="og:title" content="A special delivery for Nozomi">
+<meta property="og:description" content="Panda Santa and his helpers have something for you.">
+<meta property="og:image" content="https://talozcode.github.io/merry-christmas-nozomi/img/preview.jpg">
+<meta property="og:image:secure_url" content="https://talozcode.github.io/merry-christmas-nozomi/img/preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Panda Santa waving in a snowy clearing with his little helpers">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="artifact-thumbnail" href="img/preview.jpg">
 <link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -505,6 +518,17 @@ function setSound(on) {
   if (on) { A.ctx.resume().catch(() => {}); A.t0 = now + .3; A.i = 0; }
 }
 document.querySelectorAll('.snd').forEach(b => b.addEventListener('click', () => setSound(!A.on)));
+
+// stop all sound when the page is hidden or closed (iPhone keeps media alive otherwise), resume on return
+function quiet(hide) {
+  if (hide) { if (A.el) A.el.pause(); if (A.ctx && A.ctx.state === 'running') A.ctx.suspend().catch(() => {}); return; }
+  if (!A.on || !A.ctx) return;
+  if (A.el) { const pr = A.el.play(); if (pr) pr.catch(() => {}); }
+  A.ctx.resume().then(() => { A.t0 = A.ctx.currentTime + .3; A.i = 0; }).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => quiet(document.hidden));
+addEventListener('pagehide', () => quiet(true));
+addEventListener('pageshow', e => { if (e.persisted) quiet(false); });
 
 // ---------- snow and sparkles ----------
 const cv = $('#snow'), cx = cv.getContext('2d');
